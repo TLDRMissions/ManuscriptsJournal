@@ -235,7 +235,7 @@ local function LSTAdd(panel, frame, label) --Lib:Add(panel, frame, label)
 
     local tab = CreateFrame('Button', '$parentSecureTab' .. id, panel, self.template)
 	tab.frame = frame
-	tab.Select = function(tab) self:Select(tab) end
+	tab.Select = function(t) self:Select(t) end
 	tab:SetPoint('LEFT', panel:GetName() .. anchor, 'RIGHT', 'PanelTabButtonTemplate' and 3 or -1, 0)
 	tab:SetScript('OnClick', tab.Select)
 	tab:SetText(label)
