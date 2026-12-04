@@ -225,37 +225,6 @@ function ParentMixin:GetSortOrder()
     return {1}
 end
 
--- TODO: In 12.1.7, CollectionsJournal moved its tabs to a TabContainer. This broke LibSecureTabs.
--- Watch for LibSecureTabs fixing this, and revert this back to the original library
-local function LSTAdd(panel, frame, label) --Lib:Add(panel, frame, label)
-    local self = LibStub('SecureTabs-2.0')
-	local secureTabs = self.tabs[panel] or {}
-	local id = #secureTabs
-	local anchor = id > 0 and 'SecureTab' .. (id-1) or 'Tab' .. panel.TabContainer.numTabs
-
-    local tab = CreateFrame('Button', '$parentSecureTab' .. id, panel, self.template)
-	tab.frame = frame
-	tab.Select = function(t) self:Select(t) end
-	tab:SetPoint('LEFT', panel:GetName() .. anchor, 'RIGHT', 'PanelTabButtonTemplate' and 3 or -1, 0)
-	tab:SetScript('OnClick', tab.Select)
-	tab:SetText(label)
-	tinsert(secureTabs, tab)
-	PanelTemplates_DeselectTab(tab)
-
-	if WOW_PROJECT_ID ~= 18 then
-		tab:SetFrameLevel(panel:GetFrameLevel() + 610)
-	end
-
-	local cover = self.covers[panel] or CreateFrame('Button', '$parentCoverTab', panel, self.template)
-	cover:SetScript('OnClick', function() self:Update(panel) end)
-	PanelTemplates_DeselectTab(cover)
-
-	self.tabs[panel] = secureTabs
-	self.covers[panel] = cover
-
-	return tab
-end
-
 local tab
 local selectedTab = 1
 function ParentMixin:OnLoad()
@@ -297,7 +266,7 @@ function ParentMixin:OnLoad()
     if self ~= ManuscriptsJournal then return end
     
     local function runOutOfCombat()
-        ManuscriptsJournalInsecureTabButton = LSTAdd(CollectionsJournal, self, self.tabName)
+        ManuscriptsJournalInsecureTabButton = LibStub('SecureTabs-2.0'):Add(CollectionsJournal, self, self.tabName)
         tab = ManuscriptsJournalInsecureTabButton
         local secureTabButton = CreateFrame("Button", nil, CollectionsJournal, "SecureActionButtonTemplate")
         secureTabButton:SetAttribute("type", "click")
@@ -317,8 +286,6 @@ function ParentMixin:OnLoad()
         tab.Disable = nop
         
         tab.OnSelect = function()
-            PanelTemplates_DeselectTab(CollectionsJournalTab4)
-            
             tab.LeftHighlight:Hide()
             tab.MiddleHighlight:Hide()
             tab.RightHighlight:Hide()
@@ -464,7 +431,6 @@ function ParentMixin:OnLoad()
 end
 
 hooksecurefunc("CollectionsJournal_SetTab", function(self, tabID)
-    LibStub("SecureTabs-2.0"):Update(self)
     if (tabID ~= CollectionsJournalTab4:GetID()) and not tContains(ParentMixin:GetAllPanels(), self.TabContainer.Tabs[tabID or 1].frame) then
         ManuscriptsSideTabsFrame:Hide()
         for _, journal in pairs(ParentMixin:GetAllPanels()) do
