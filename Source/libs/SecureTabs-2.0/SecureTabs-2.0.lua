@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with SecureTabs. If not, see <http://www.gnu.org/licenses/>.
 --]]
 
-local Lib, old = LibStub:NewLibrary('SecureTabs-2.0', 16)
+local Lib, old = LibStub:NewLibrary('SecureTabs-2.0', 18)
 if not Lib then
 	return
 elseif not old then
@@ -34,16 +34,16 @@ Lib.template = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE or WOW_PROJECT_ID == 18) 
 --[[ Main API ]]--
 
 function Lib:Add(panel, frame, label)
-	local secureTabs = self.tabs[panel] or {}
+	local container = self:GetContainer(panel)
+	local secureTabs = self.tabs[container] or {}
 	local id = #secureTabs
-	local anchor = id > 0 and 'SecureTab' .. (id-1) or 'Tab' .. panel.numTabs
 
 	local tab = CreateFrame('Button', '$parentSecureTab' .. id, panel, self.template)
-	tab.frame = frame
 	tab.Select = function(tab) self:Select(tab) end
-	tab:SetPoint('LEFT', panel:GetName() .. anchor, 'RIGHT', 'PanelTabButtonTemplate' and 3 or -1, 0)
 	tab:SetScript('OnClick', tab.Select)
 	tab:SetText(label)
+	tab.frame = frame
+
 	tinsert(secureTabs, tab)
 	PanelTemplates_DeselectTab(tab)
 
@@ -51,13 +51,14 @@ function Lib:Add(panel, frame, label)
 		tab:SetFrameLevel(panel:GetFrameLevel() + 610)
 	end
 
-	local cover = self.covers[panel] or CreateFrame('Button', '$parentCoverTab', panel, self.template)
+	local cover = self.covers[container] or CreateFrame('Button', '$parentCoverTab', panel, self.template)
+	cover:SetScript('OnShow', function() self:Reposition(container) end)
 	cover:SetScript('OnClick', function() self:Update(panel) end)
 	PanelTemplates_DeselectTab(cover)
 
-	self.tabs[panel] = secureTabs
-	self.covers[panel] = cover
-
+	self.tabs[container] = secureTabs
+	self.covers[container] = cover
+	self:Reposition(container)
 	return tab
 end
 
@@ -69,7 +70,8 @@ end
 --[[ Advanced Methods ]]--
 
 function Lib:Update(panel, selection)
-	local secureTabs = self.tabs[panel]
+	local container = self:GetContainer(panel)
+	local secureTabs = self.tabs[container]
 	if not secureTabs then
 		return
 	end
@@ -94,7 +96,7 @@ function Lib:Update(panel, selection)
 				frame:SetParent(panel)
 				frame:EnableMouse(true)
 				frame:SetAllPoints(true)
-				frame:SetFrameLevel(panel:GetFrameLevel() + 600)
+				frame:SetFrameLevel(panel:GetFrameLevel() + 610)
 
 				if frame.CloseButton and panel.CloseButton then
 					panel.CloseButton:SetFrameLevel(frame.CloseButton:GetFrameLevel() + 10)
@@ -105,9 +107,9 @@ function Lib:Update(panel, selection)
 		(tab == selection and PanelTemplates_SelectTab or PanelTemplates_DeselectTab)(tab)
 	end
 
-	if panel.selectedTab then
-		local cover = self.covers[panel]
-		local tab = _G[panel:GetName() .. 'Tab'.. panel.selectedTab]
+	if container.selectedTab then
+		local cover = self.covers[container]
+		local tab = self:GetTab(container, container.selectedTab)
 
 		local name = tab:GetName()
 		local left = tab.LeftActive or _G[name..'LeftDisabled']
@@ -123,9 +125,36 @@ function Lib:Update(panel, selection)
 			cover:SetParent(tab)
 			cover:SetAllPoints(tab)
 			cover:SetText(tab:GetText())
-			PanelTemplates_TabResize(cover, 0, nil, 36, panel.maxTabWidth or 88)
+			PanelTemplates_TabResize(cover, 0, nil, 36, container.maxTabWidth or 88)
 		end
 	end
 
 	PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
+end
+
+function Lib:Reposition(container)
+	local native
+	for i = container.numTabs, 1, -1 do
+		local tab = self:GetTab(container, i)
+		if tab:IsShown() then
+			native = tab
+			break
+		end
+	end
+
+	local secureTabs = self.tabs[container]
+	for id, tab in ipairs(secureTabs) do
+		tab:SetPoint('LEFT', id > 0 and secureTabs[id-1] or native, 'RIGHT', Lib.template == 'PanelTabButtonTemplate' and 3 or -16, 0)
+	end
+end
+
+function Lib:GetContainer(panel)
+	if panel.TabContainer and panel.TabContainer.numTabs and panel.TabContainer.Tabs then
+		return panel.TabContainer
+	end
+	return panel
+end
+
+function Lib:GetTab(container, id)
+	return container.Tabs and container.Tabs[id] or _G[container:GetName() .. 'Tab' .. id]
 end
