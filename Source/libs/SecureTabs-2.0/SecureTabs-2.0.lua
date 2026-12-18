@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with SecureTabs. If not, see <http://www.gnu.org/licenses/>.
 --]]
 
-local Lib, old = LibStub:NewLibrary('SecureTabs-2.0', 18)
+local Lib, old = LibStub:NewLibrary('SecureTabs-2.0', 20)
 if not Lib then
 	return
 elseif not old then
@@ -96,11 +96,19 @@ function Lib:Update(panel, selection)
 				frame:SetParent(panel)
 				frame:EnableMouse(true)
 				frame:SetAllPoints(true)
-				frame:SetFrameLevel(panel:GetFrameLevel() + 610)
+				frame:SetFrameLevel(frame:GetFrameLevel() + 610)
+				frame:Raise()
 
 				if frame.CloseButton and panel.CloseButton then
-					panel.CloseButton:SetFrameLevel(frame.CloseButton:GetFrameLevel() + 10)
+					tab.closeLevel = tab.closeLevel or frame.CloseButton:GetFrameLevel()
+					panel.CloseButton:SetFrameLevel(tab.closeLevel + 10)
 				end
+			elseif tab.closeLevel then
+				if panel.CloseButton then
+					panel.CloseButton:SetFrameLevel(tab.closeLevel)
+				end
+				
+				tab.closeLevel = nil
 			end
 		end
 
@@ -110,22 +118,23 @@ function Lib:Update(panel, selection)
 	if container.selectedTab then
 		local cover = self.covers[container]
 		local tab = self:GetTab(container, container.selectedTab)
+		if tab then
+			local name = tab:GetName()
+			local left = tab.LeftActive or _G[name..'LeftDisabled']
+			local middle = tab.MiddleActive or _G[name..'MiddleDisabled']
+			local right = tab.RightActive or _G[name..'RightDisabled']
 
-		local name = tab:GetName()
-		local left = tab.LeftActive or _G[name..'LeftDisabled']
-		local middle = tab.MiddleActive or _G[name..'MiddleDisabled']
-		local right = tab.RightActive or _G[name..'RightDisabled']
+			cover:SetShown(selection)
+			if left then left:SetShown(not selection) end
+			if middle then middle:SetShown(not selection) end
+			if right then right:SetShown(not selection) end
 
-		cover:SetShown(selection)
-		left:SetShown(not selection)
-		middle:SetShown(not selection)
-		right:SetShown(not selection)
-
- 		if selection then
-			cover:SetParent(tab)
-			cover:SetAllPoints(tab)
-			cover:SetText(tab:GetText())
-			PanelTemplates_TabResize(cover, 0, nil, 36, container.maxTabWidth or 88)
+			if selection then
+				cover:SetParent(tab)
+				cover:SetAllPoints(tab)
+				cover:SetText(tab:GetText())
+				PanelTemplates_TabResize(cover, 0, nil, 36, container.maxTabWidth or 88)
+			end
 		end
 	end
 
